@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Payget - QRIS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .payment-container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .payment-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .payment-header h1 {
+            color: #333;
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .payment-header p {
+            color: #777;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+
+        .payment-header .badge {
+            display: inline-block;
+            background: #4CAF50;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .amount-section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .amount-section label {
+            display: block;
+            color: #555;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .amount-input-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .amount-input-group span {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .amount-input-group input {
+            width: 150px;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            text-align: center;
+            transition: border-color 0.3s;
+            outline: none;
+        }
+
+        .amount-input-group input:focus {
+            border-color: #667eea;
+        }
+
+        .amount-input-group input::-webkit-outer-spin-button,
+        .amount-input-group input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .amount-input-group input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        .qris-section {
+            background: white;
+            border: 2px dashed #e0e0e0;
+            border-radius: 16px;
+            padding: 30px 20px;
+            text-align: center;
+            margin-bottom: 25px;
+            transition: border-color 0.3s;
+        }
+
+        .qris-section.active {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .qris-placeholder {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 15px;
+            background: #f0f0f0;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            color: #999;
+        }
+
+        .qris-placeholder svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+
+        .qris-placeholder .qris-code {
+            font-size: 12px;
+            background: white;
+            padding: 4px 12px;
+            border-radius: 4px;
+            color: #333;
+            font-family: monospace;
+            word-break: break-all;
+            max-width: 180px;
+        }
+
+        .qris-image {
+            width: 200px;
+            height: 200px;
+            object-fit: contain;
+            margin: 0 auto 10px;
+            display: none;
+            border-radius: 8px;
+        }
+
+        .qris-image.show {
+            display: block;
+        }
+
+        .qris-id {
+            font-size: 12px;
+            color: #888;
+            background: #f5f5f5;
+            padding: 4px 12px;
+            border-radius: 12px;
+            display: inline-block;
+            font-family: monospace;
+            word-break: break-all;
+        }
+
+        .payment-details {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+
+        .payment-details:last-of-type {
+            border-bottom: none;
+        }
+
+        .payment-details .label {
+            color: #888;
+        }
+
+        .payment-details .value {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .payment-details .value.status {
+            color: #4CAF50;
+        }
+
+        .btn-pay {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-pay:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-pay:active {
+            transform: translateY(0);
+        }
+
+        .btn-pay:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status-message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status-message.show {
+            display: block;
+        }
+
+        .status-message.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+
+        .status-message.error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef9a9a;
+        }
+
+        .status-message.loading {
+            background: #e3f2fd;
+            color: #0d47a1;
+            border: 1px solid #90caf9;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        .api-key-input {
+            margin-top: 15px;
+            padding: 10px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            width: 100%;
+            font-size: 14px;
+            font-family: monospace;
+            transition: border-color 0.3s;
+            outline: none;
+        }
+
+        .api-key-input:focus {
+            border-color: #667eea;
+        }
+
+        .api-key-label {
+            display: block;
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        @media (max-width: 480px) {
+            .payment-container {
+                padding: 20px;
+            }
+
+            .amount-input-group input {
+                width: 120px;
+                font-size: 16px;
+            }
+
+            .qris-placeholder,
+            .qris-image {
+                width: 160px;
+                height: 160px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="payment-container">
+        <div class="payment-header">
+            <h1>💳 Payment Payget</h1>
+            <p>Bayar dengan QRIS mudah & cepat</p>
+            <span class="badge">🔒 Aman & Terpercaya</span>
+        </div>
+
+        <div class="amount-section">
+            <label for="amount">Nominal Pembayaran</label>
+            <div class="amount-input-group">
+                <span>Rp</span>
+                <input type="number" id="amount" value="50000" min="1000" step="1000">
+            </div>
+        </div>
+
+        <div class="qris-section" id="qrisSection">
+            <div id="qrisPlaceholder" class="qris-placeholder">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="3" y="3" width="7" height="7" rx="1" stroke="#999"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1" stroke="#999"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1" stroke="#999"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1" stroke="#999"/>
+                    <path d="M10 6.5h4M6.5 10v4M17.5 10v4M10 17.5h4" stroke="#999" stroke-linecap="round"/>
+                    <circle cx="12" cy="12" r="1.5" fill="#999"/>
+                </svg>
+                <span>QRIS Code</span>
+                <div class="qris-code" id="qrisCodeDisplay">Menunggu...</div>
+            </div>
+            <img id="qrisImage" class="qris-image" src="" alt="QRIS Code">
+            <div style="margin-top: 8px;">
+                <span class="qris-id" id="qrisIdDisplay">ID: -</span>
+            </div>
+        </div>
+
+        <div class="payment-details">
+            <span class="label">Metode</span>
+            <span class="value">QRIS</span>
+        </div>
+        <div class="payment-details">
+            <span class="label">Status</span>
+            <span class="value status" id="statusDisplay">⏳ Menunggu</span>
+        </div>
+
+        <label class="api-key-label" for="apiKey">🔑 API Key (QRIS)</label>
+        <input type="text" id="apiKey" class="api-key-input" placeholder="Masukkan API Key QRIS Anda" value="PAYGET-API-KEY-DEMO-2024">
+
+        <button class="btn-pay" id="payButton">💳 Bayar Sekarang</button>
+
+        <div class="status-message" id="statusMessage"></div>
+
+        <div class="footer">
+            Payment Payget &bull; QRIS Payment Gateway
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const amountInput = document.getElementById('amount');
+            const apiKeyInput = document.getElementById('apiKey');
+            const payButton = document.getElementById('payButton');
+            const statusDisplay = document.getElementById('statusDisplay');
+            const statusMessage = document.getElementById('statusMessage');
+            const qrisSection = document.getElementById('qrisSection');
+            const qrisPlaceholder = document.getElementById('qrisPlaceholder');
+            const qrisImage = document.getElementById('qrisImage');
+            const qrisCodeDisplay = document.getElementById('qrisCodeDisplay');
+            const qrisIdDisplay = document.getElementById('qrisIdDisplay');
+
+            // Simulasi data QRIS
+            let qrisData = {
+                id: 'QR-' + Math.random().toString(36).substring(2, 10).toUpperCase(),
+                code: 'https://api.payget.id/qris/' + Date.now(),
+                generatedAt: new Date().toISOString()
+            };
+
+            // Fungsi untuk generate QRIS baru
+            function generateQRIS(apiKey, amount) {
+                // Simulasi generate QRIS dengan API key
+                const timestamp = Date.now();
+                const randomStr = Math.random().toString(36).substring(2, 8).toUpperCase();
+                
+                return {
+                    id: 'QR-' + timestamp.toString(36).toUpperCase() + '-' + randomStr,
+                    code: `https://api.payget.id/v1/qris/generate?key=${apiKey}&amount=${amount}&ref=${timestamp}`,
+                    image: `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23f8f9fa' rx='12'/%3E%3Crect x='30' y='30' width='60' height='60' rx='4' fill='%23333'/%3E%3Crect x='110' y='30' width='60' height='60' rx='4' fill='%23333'/%3E%3Crect x='30' y='110' width='60' height='60' rx='4' fill='%23333'/%3E%3Crect x='110' y='110' width='60' height='60' rx='4' fill='%23333'/%3E%3Crect x='70' y='70' width='60' height='60' rx='4' fill='%23fff'/%3E%3Ccircle cx='100' cy='100' r='12' fill='%23333'/%3E%3Ctext x='100' y='185' text-anchor='middle' font-family='monospace' font-size='10' fill='%23666'%3EQRIS%3C/text%3E%3Ctext x='100' y='195' text-anchor='middle' font-family='monospace' font-size='8' fill='%23999'%3E${amount}%3C/text%3E%3C/svg%3E`,
+                    amount: amount,
+                    timestamp: new Date().toISOString()
+                };
+            }
+
+            // Update tampilan QRIS
+            function updateQRISDisplay(qris) {
+                if (qris && qris.code) {
+                    qrisCodeDisplay.textContent = qris.code.substring(0, 40) + '...';
+                    qrisIdDisplay.textContent = 'ID: ' + qris.id;
+                    
+                    // Tampilkan gambar QRIS (simulasi)
+                    if (qris.image) {
+                        qrisImage.src = qris.image;
+                        qrisImage.classList.add('show');
+                        qrisPlaceholder.style.display = 'none';
+                    } else {
+                        qrisImage.classList.remove('show');
+                        qrisPlaceholder.style.display = 'flex';
+                    }
+                    
+                    qrisSection.classList.add('active');
+                    statusDisplay.textContent = '✅ Siap Bayar';
+                    statusDisplay.style.color = '#4CAF50';
+                }
+            }
+
+            // Fungsi untuk memproses pembayaran
+            function processPayment() {
+                const amount = parseInt(amountInput.value);
+                const apiKey = apiKeyInput.value.trim();
+
+                // Validasi
+                if (!apiKey) {
+                    showMessage('Mohon masukkan API Key QRIS Anda!', 'error');
+                    return;
+                }
+
+                if (isNaN(amount) || amount < 1000) {
+                    showMessage('Nominal minimal Rp 1.000', 'error');
+                    return;
+                }
+
+                // Disable button
+                payButton.disabled = true;
+                payButton.textContent = '⏳ Memproses...';
+                showMessage('Menghubungkan ke Payment Payget...', 'loading');
+
+                // Simulasi proses payment dengan API key
+                setTimeout(() => {
+                    try {
+                        // Generate QRIS baru dengan API key
+                        const newQRIS = generateQRIS(apiKey, amount);
+                        qrisData = newQRIS;
+                        
+                        // Update tampilan
+                        updateQRISDisplay(newQRIS);
+                        
+                        // Simulasi response sukses
+                        showMessage(`✅ Pembayaran berhasil! QRIS ID: ${newQRIS.id}`, 'success');
+                        statusDisplay.textContent = '✅ Berhasil';
+                        statusDisplay.style.color = '#4CAF50';
+                        
+                        // Simulasi timeout untuk reset status
+                        setTimeout(() => {
+                            statusDisplay.textContent = '✅ Siap Bayar';
+                            statusDisplay.style.color = '#4CAF50';
+                        }, 5000);
+
+                    } catch (error) {
+                        showMessage('❌ Gagal memproses: ' + error.message, 'error');
+                        statusDisplay.textContent = '❌ Gagal';
+                        statusDisplay.style.color = '#c62828';
+                    } finally {
+                        payButton.disabled = false;
+                        payButton.textContent = '💳 Bayar Sekarang';
+                    }
+                }, 1500);
+            }
+
+            // Fungsi show message
+            function showMessage(msg, type) {
+                statusMessage.textContent = msg;
+                statusMessage.className = 'status-message show ' + type;
+                
+                if (type === 'success') {
+                    setTimeout(() => {
+                        statusMessage.className = 'status-message';
+                    }, 6000);
+                }
+            }
+
+            // Event listener
+            payButton.addEventListener('click', processPayment);
+
+            // Enter key support
+            amountInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    processPayment();
+                }
+            });
+
+            apiKeyInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    processPayment();
+                }
+            });
+
+            // Inisialisasi QRIS pertama kali
+            setTimeout(() => {
+                const initialQRIS = generateQRIS(
+                    apiKeyInput.value || 'PAYGET-API-KEY-DEMO-2024',
+                    parseInt(amountInput.value) || 50000
+                );
+                qrisData = initialQRIS;
+                updateQRISDisplay(initialQRIS);
+            }, 300);
+        });
+    </script>
+</body>
+</html>
